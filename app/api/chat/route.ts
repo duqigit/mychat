@@ -75,88 +75,115 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 调用 AI 模型获取回复
-    let reply: string;
+    // 创建流式响应
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullReply = '';
 
-    if (model === 'claude') {
-      // 使用 Claude API
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return NextResponse.json(
-          { error: 'Claude API Key 未配置' },
-          { status: 500 }
-        );
-      }
+          if (model === 'claude') {
+            // 使用 Claude API 流式输出
+            if (!process.env.ANTHROPIC_API_KEY) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: 'Claude API Key 未配置' })}\n\n`));
+              controller.close();
+              return;
+            }
 
-      const anthropic = new Anthropic({
-        apiKey: process.env.ANTHROPIC_API_KEY,
-        ...(process.env.ANTHROPIC_BASE_URL && {
-          baseURL: process.env.ANTHROPIC_BASE_URL,
-        }),
-      });
+            const anthropic = new Anthropic({
+              apiKey: process.env.ANTHROPIC_API_KEY,
+              ...(process.env.ANTHROPIC_BASE_URL && {
+                baseURL: process.env.ANTHROPIC_BASE_URL,
+              }),
+            });
 
-      const systemPrompt = "你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。";
+            const systemPrompt = "你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。";
 
-      const claudeMessages = history.map(msg => ({
-        role: msg.role as 'user' | 'assistant',
-        content: msg.content,
-      }));
+            const claudeMessages = history.map(msg => ({
+              role: msg.role as 'user' | 'assistant',
+              content: msg.content,
+            }));
 
-      claudeMessages.push({
-        role: 'user' as const,
-        content: message,
-      });
+            claudeMessages.push({
+              role: 'user' as const,
+              content: message,
+            });
 
-      const response = await anthropic.messages.create({
-        model: "claude-sonnet-4-5-20250929",
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: claudeMessages,
-      });
+            const stream = await anthropic.messages.stream({
+              model: "claude-sonnet-4-5-20250929",
+              max_tokens: 2048,
+              system: systemPrompt,
+              messages: claudeMessages,
+            });
 
-      reply = response.content[0].type === 'text' ? response.content[0].text : '';
-    } else {
-      // 使用通义千问 API
-      const chat = new ChatAlibabaTongyi({
-        alibabaApiKey: process.env.DASHSCOPE_API_KEY,
-        model: "qwen-turbo",
-        temperature: 0.7,
-      });
+            for await (const chunk of stream) {
+              if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+                const text = chunk.delta.text;
+                fullReply += text;
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: text })}\n\n`));
+              }
+            }
+          } else {
+            // 使用通义千问 API 流式输出
+            const chat = new ChatAlibabaTongyi({
+              alibabaApiKey: process.env.DASHSCOPE_API_KEY,
+              model: "qwen-turbo",
+              temperature: 0.7,
+              streaming: true,
+            });
 
-      const messages = [
-        new SystemMessage("你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。"),
-        ...history.map(msg =>
-          msg.role === 'user'
-            ? new HumanMessage(msg.content)
-            : new AIMessage(msg.content)
-        ),
-        new HumanMessage(message),
-      ];
+            const messages = [
+              new SystemMessage("你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。"),
+              ...history.map(msg =>
+                msg.role === 'user'
+                  ? new HumanMessage(msg.content)
+                  : new AIMessage(msg.content)
+              ),
+              new HumanMessage(message),
+            ];
 
-      const response = await chat.invoke(messages);
-      reply = response.content as string;
-    }
+            const streamResponse = await chat.stream(messages);
 
-    // 保存用户消息和 AI 回复到数据库
-    await prisma.message.createMany({
-      data: [
-        {
-          conversationId: conversation.id,
-          role: 'user',
-          content: message,
-        },
-        {
-          conversationId: conversation.id,
-          role: 'assistant',
-          content: reply,
-        },
-      ],
+            for await (const chunk of streamResponse) {
+              const text = chunk.content as string;
+              fullReply += text;
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: text })}\n\n`));
+            }
+          }
+
+          // 保存消息到数据库
+          await prisma.message.createMany({
+            data: [
+              {
+                conversationId: conversation.id,
+                role: 'user',
+                content: message,
+              },
+              {
+                conversationId: conversation.id,
+                role: 'assistant',
+                content: fullReply,
+              },
+            ],
+          });
+
+          // 发送完成信号
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true, conversationId: conversation.id })}\n\n`));
+          controller.close();
+        } catch (error: any) {
+          console.error('Streaming error:', error);
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: error.message || '流式响应出错' })}\n\n`));
+          controller.close();
+        }
+      },
     });
 
-    return NextResponse.json({
-      reply,
-      conversationId: conversation.id,
-      timestamp: new Date().toISOString(),
-      model,
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+      },
     });
 
   } catch (error: any) {

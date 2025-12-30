@@ -1,8 +1,8 @@
 'use client';
 
 import { Bubble, Sender } from '@ant-design/x';
-import { Space, Button, message as antdMessage, Card, Typography, Spin } from 'antd';
-import { DeleteOutlined, ApiOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined } from '@ant-design/icons';
+import { Space, Button, message as antdMessage, Card, Typography, Spin, Dropdown, Modal, Input } from 'antd';
+import { DeleteOutlined, ApiOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import api from '@/app/lib/axios';
@@ -122,12 +122,85 @@ export default function ChatInterface() {
   };
 
   const handleLogout = () => {
-    logout();
-    router.push('/login');
-    antdMessage.success('已退出登录');
+    Modal.confirm({
+      title: '确认退出',
+      content: '确定要退出登录吗？',
+      okText: '退出',
+      cancelText: '取消',
+      okButtonProps: { danger: true },
+      onOk: () => {
+        logout();
+        router.push('/login');
+        antdMessage.success('已退出登录');
+      }
+    });
   };
 
-  const modelDisplayName = '通义千问';
+  // 删除对话
+  const deleteConversation = async (convId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    Modal.confirm({
+      title: '确认删除',
+      content: '确定要删除这个对话吗？删除后无法恢复。',
+      okText: '删除',
+      cancelText: '取消',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await api.delete(`/api/conversations?id=${convId}`);
+          antdMessage.success('对话已删除');
+          // 如果删除的是当前对话，清空消息
+          if (conversationId === convId) {
+            setMessages([]);
+            setConversationId(null);
+          }
+          // 刷新对话列表
+          loadConversations();
+        } catch (error: any) {
+          antdMessage.error('删除失败');
+        }
+      }
+    });
+  };
+
+  // 修改对话标题
+  const renameConversation = async (convId: string, currentTitle: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    let newTitle = currentTitle;
+    Modal.confirm({
+      title: '修改标题',
+      content: (
+        <Input
+          defaultValue={currentTitle}
+          placeholder="请输入新标题"
+          onChange={(e) => { newTitle = e.target.value; }}
+          onPressEnter={(e) => {
+            e.preventDefault();
+            Modal.destroyAll();
+            updateTitle();
+          }}
+        />
+      ),
+      okText: '确定',
+      cancelText: '取消',
+      onOk: updateTitle
+    });
+
+    async function updateTitle() {
+      if (!newTitle.trim()) {
+        antdMessage.error('标题不能为空');
+        return;
+      }
+      try {
+        await api.put(`/api/conversations/${convId}`, { title: newTitle });
+        antdMessage.success('标题已修改');
+        // 刷新对话列表
+        loadConversations();
+      } catch (error: any) {
+        antdMessage.error('修改失败');
+      }
+    }
+  };
 
   return (
     <div style={{ height: '100vh', display: 'flex' }}>
@@ -161,7 +234,7 @@ export default function ChatInterface() {
         </div>
 
         {/* 对话列表 */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
           <Spin spinning={loadingConversations}>
             <div>
               {conversations.map((conv) => (
@@ -177,7 +250,8 @@ export default function ChatInterface() {
                     borderBottom: '1px solid #f0f0f0',
                     display: 'flex',
                     alignItems: 'flex-start',
-                    gap: '12px'
+                    gap: '12px',
+                    position: 'relative'
                   }}
                 >
                   <MessageOutlined style={{ fontSize: 18, color: '#667eea', marginTop: 4 }} />
@@ -197,76 +271,63 @@ export default function ChatInterface() {
                       通义千问 · {new Date(conv.updatedAt).toLocaleDateString()}
                     </Text>
                   </div>
+                  <Dropdown
+                    menu={{
+                      items: [
+                        {
+                          key: 'rename',
+                          label: '修改标题',
+                          icon: <EditOutlined />,
+                          onClick: (e) => renameConversation(conv.id, conv.title, e.domEvent as React.MouseEvent)
+                        },
+                        {
+                          key: 'delete',
+                          label: '删除对话',
+                          icon: <DeleteOutlined />,
+                          danger: true,
+                          onClick: (e) => deleteConversation(conv.id, e.domEvent as React.MouseEvent)
+                        }
+                      ]
+                    }}
+                    trigger={['click']}
+                  >
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<MoreOutlined />}
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ marginTop: 2 }}
+                    />
+                  </Dropdown>
                 </div>
               ))}
             </div>
           </Spin>
         </div>
+
+        {/* 退出登录按钮 */}
+        <div style={{
+          padding: '16px',
+          borderTop: '1px solid #e8e8e8',
+          background: 'white'
+        }}>
+          <Button
+            icon={<LogoutOutlined />}
+            onClick={handleLogout}
+            block
+            danger
+          >
+            退出登录
+          </Button>
+        </div>
       </div>
 
       {/* 右侧主聊天区域 */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        {/* 顶部工具栏 */}
-        <Card
-          style={{
-            borderRadius: 0,
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            border: 'none'
-          }}
-          styles={{ body: { padding: '16px 24px' } }}
-        >
-          <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-            <Space>
-              <RobotOutlined style={{ fontSize: 24, color: 'white' }} />
-              <div>
-                <div style={{ color: 'white', fontSize: 18, fontWeight: 600 }}>
-                  AI 聊天助手
-                </div>
-                <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>
-                  当前模型：{modelDisplayName} · Powered by Ant Design X
-                </div>
-                {user && (
-                  <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>
-                    用户: {user.email}
-                  </div>
-                )}
-              </div>
-            </Space>
-            <Space>
-              <Button
-                icon={<ApiOutlined />}
-                onClick={() => router.push('/swagger')}
-                ghost
-                style={{ color: 'white', borderColor: 'white' }}
-              >
-                API 文档
-              </Button>
-              <Button
-                icon={<DeleteOutlined />}
-                onClick={clearChat}
-                disabled={messages.length === 0}
-                danger
-                ghost
-                style={{ color: 'white', borderColor: 'white' }}
-              >
-                清空对话
-              </Button>
-              <Button
-                icon={<LogoutOutlined />}
-                onClick={handleLogout}
-                ghost
-                style={{ color: 'white', borderColor: 'white' }}
-              >
-                退出登录
-              </Button>
-            </Space>
-          </Space>
-        </Card>
-
         {/* 对话区域 */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#f5f7fa' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#f5f7fa', minHeight: 0 }}>
           {/* 消息列表 */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px', minHeight: 0 }}>
             {messages.length === 0 ? (
               <WelcomeScreen onSelectPrompt={handleRequest} />
             ) : (

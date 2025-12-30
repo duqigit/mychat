@@ -44,7 +44,7 @@ export default function WelcomeScreen({ onSelectPrompt }: WelcomeScreenProps) {
       <Welcome
         icon="👋"
         title="你好！我是 AI 助手"
-        description="我可以帮你写作、编程、解答问题、制定计划等。试试下面的提示词，或者直接输��你的问题！"
+        description="我可以帮你写作、编程、解答问题、制定计划等。试试下面的提示词，或者直接输入你的问题！"
         style={{ marginBottom: 48 }}
       />
 
