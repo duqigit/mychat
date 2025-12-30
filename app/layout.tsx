@@ -3,6 +3,7 @@ import { ConfigProvider } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import './globals.css';
 import type { Metadata } from "next";
+import { AuthProvider } from './contexts/AuthContext';
 
 export const metadata: Metadata = {
   title: 'AI 聊天助手 - Ant Design X',
@@ -27,7 +28,9 @@ export default function RootLayout({
               },
             }}
           >
-            {children}
+            <AuthProvider>
+              {children}
+            </AuthProvider>
           </ConfigProvider>
         </AntdRegistry>
       </body>

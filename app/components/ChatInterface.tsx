@@ -2,10 +2,11 @@
 
 import { Bubble, Sender } from '@ant-design/x';
 import { Space, Button, message as antdMessage, Card, Select } from 'antd';
-import { DeleteOutlined, ApiOutlined, RobotOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { DeleteOutlined, ApiOutlined, RobotOutlined, ThunderboltOutlined, LogoutOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import axios from 'axios';
+import api from '@/app/lib/axios';
+import { useAuth } from '@/app/contexts/AuthContext';
 import WelcomeScreen from './WelcomeScreen';
 import type { AIModel } from '@/app/lib/types';
 
@@ -17,6 +18,7 @@ interface ChatMessage {
 
 export default function ChatInterface() {
   const router = useRouter();
+  const { user, logout } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState<AIModel>('qwen');
@@ -34,7 +36,7 @@ export default function ChatInterface() {
     setLoading(true);
 
     try {
-      const response = await axios.post('/api/chat', {
+      const response = await api.post('/api/chat', {
         message: message,
         history: messages.slice(-6),
         model: selectedModel,
@@ -60,13 +62,19 @@ export default function ChatInterface() {
     antdMessage.success('对话已清空');
   };
 
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+    antdMessage.success('已退出登录');
+  };
+
   const modelOptions = [
     {
       value: 'claude',
       label: (
         <Space>
           <ThunderboltOutlined />
-          Claude 3.5 Sonnet
+          Claude Sonnet 4.5
         </Space>
       ),
     },
@@ -81,7 +89,7 @@ export default function ChatInterface() {
     },
   ];
 
-  const modelDisplayName = selectedModel === 'claude' ? 'Claude 3.5 Sonnet' : '通义千问';
+  const modelDisplayName = selectedModel === 'claude' ? 'Claude Sonnet 4.5' : '通义千问';
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -104,6 +112,11 @@ export default function ChatInterface() {
               <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>
                 当前模型：{modelDisplayName} · Powered by Ant Design X
               </div>
+              {user && (
+                <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}>
+                  用户: {user.email}
+                </div>
+              )}
             </div>
           </Space>
           <Space>
@@ -131,6 +144,14 @@ export default function ChatInterface() {
               style={{ color: 'white', borderColor: 'white' }}
             >
               清空对话
+            </Button>
+            <Button
+              icon={<LogoutOutlined />}
+              onClick={handleLogout}
+              ghost
+              style={{ color: 'white', borderColor: 'white' }}
+            >
+              退出登录
             </Button>
           </Space>
         </Space>

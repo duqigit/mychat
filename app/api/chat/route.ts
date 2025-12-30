@@ -1,12 +1,23 @@
 import { ChatAlibabaTongyi } from "@langchain/community/chat_models/alibaba_tongyi";
 import { HumanMessage, SystemMessage, AIMessage } from "@langchain/core/messages";
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
-import type { Message, AIModel } from '@/app/lib/types';
+import type { AIModel } from '@/app/lib/types';
+import { prisma } from '@/app/lib/prisma';
+import { getUserFromRequest } from '@/app/lib/auth';
 
-export async function POST(request: Request) {
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export async function POST(request: NextRequest) {
   try {
-    const { message, history = [], model = 'qwen' }: { message: string; history?: Message[]; model?: AIModel } = await request.json();
+    const { message, conversationId, model = 'qwen' }: {
+      message: string;
+      conversationId?: string;
+      model?: AIModel;
+    } = await request.json();
 
     if (!message || typeof message !== 'string') {
       return NextResponse.json(
@@ -15,6 +26,56 @@ export async function POST(request: Request) {
       );
     }
 
+    // 验证用户身份
+    const user = getUserFromRequest(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: '未授权，请先登录' },
+        { status: 401 }
+      );
+    }
+
+    let conversation;
+    let history: Message[] = [];
+
+    // 如果提供了会话ID，获取会话历史
+    if (conversationId) {
+      conversation = await prisma.conversation.findFirst({
+        where: {
+          id: conversationId,
+          userId: user.userId,
+        },
+        include: {
+          messages: {
+            orderBy: { createdAt: 'asc' },
+            take: 10, // 只取最近10条消息作为上下文
+          },
+        },
+      });
+
+      if (!conversation) {
+        return NextResponse.json(
+          { error: '会话不存在' },
+          { status: 404 }
+        );
+      }
+
+      history = conversation.messages.map(msg => ({
+        role: msg.role as 'user' | 'assistant',
+        content: msg.content,
+      }));
+    } else {
+      // 创建新会话
+      conversation = await prisma.conversation.create({
+        data: {
+          userId: user.userId,
+          title: message.substring(0, 50), // 使用第一条消息的前50个字符作为标题
+          model,
+        },
+      });
+    }
+
+    // 调用 AI 模型获取回复
     let reply: string;
 
     if (model === 'claude') {
@@ -28,11 +89,14 @@ export async function POST(request: Request) {
 
       const anthropic = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
+        ...(process.env.ANTHROPIC_BASE_URL && {
+          baseURL: process.env.ANTHROPIC_BASE_URL,
+        }),
       });
 
       const systemPrompt = "你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。";
 
-      const claudeMessages = history.slice(-6).map(msg => ({
+      const claudeMessages = history.map(msg => ({
         role: msg.role as 'user' | 'assistant',
         content: msg.content,
       }));
@@ -43,7 +107,7 @@ export async function POST(request: Request) {
       });
 
       const response = await anthropic.messages.create({
-        model: "claude-3-5-sonnet-20241022",
+        model: "claude-sonnet-4-5-20250929",
         max_tokens: 1024,
         system: systemPrompt,
         messages: claudeMessages,
@@ -60,7 +124,7 @@ export async function POST(request: Request) {
 
       const messages = [
         new SystemMessage("你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。"),
-        ...history.slice(-6).map(msg =>
+        ...history.map(msg =>
           msg.role === 'user'
             ? new HumanMessage(msg.content)
             : new AIMessage(msg.content)
@@ -72,8 +136,25 @@ export async function POST(request: Request) {
       reply = response.content as string;
     }
 
+    // 保存用户消息和 AI 回复到数据库
+    await prisma.message.createMany({
+      data: [
+        {
+          conversationId: conversation.id,
+          role: 'user',
+          content: message,
+        },
+        {
+          conversationId: conversation.id,
+          role: 'assistant',
+          content: reply,
+        },
+      ],
+    });
+
     return NextResponse.json({
       reply,
+      conversationId: conversation.id,
       timestamp: new Date().toISOString(),
       model,
     });
@@ -101,8 +182,8 @@ export async function GET() {
     message: 'Chat API is running',
     models: {
       qwen: ['qwen-turbo', 'qwen-plus', 'qwen-max'],
-      claude: ['claude-3-5-sonnet-20241022']
+      claude: ['claude-sonnet-4-5-20250929']
     },
-    version: '2.0.0'
+    version: '3.0.0'
   });
 }
