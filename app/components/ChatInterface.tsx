@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react';
 import api from '@/app/lib/axios';
 import { useAuth } from '@/app/contexts/AuthContext';
 import WelcomeScreen from './WelcomeScreen';
+import MessageContent from './MessageContent';
 import type { AIModel } from '@/app/lib/types';
 
 const { Text } = Typography;
@@ -36,6 +37,7 @@ export default function ChatInterface() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
+  const [inputValue, setInputValue] = useState('');
 
   // 加载对话列表
   useEffect(() => {
@@ -76,42 +78,112 @@ export default function ChatInterface() {
   };
 
   const handleRequest = async (message: string) => {
-    if (!message.trim()) return;
+    // 去除首尾空格
+    const trimmedMessage = message.trim();
+
+    // 如果为空则不发送也不提示
+    if (!trimmedMessage) return;
+
+    // 立即清空输入框
+    setInputValue('');
 
     // 添加用户消息
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
-      content: message,
+      content: trimmedMessage,
     };
     setMessages(prev => [...prev, userMessage]);
     setLoading(true);
 
+    // 创建一个空的助手消息用于流式更新
+    const assistantId = `assistant-${Date.now()}`;
+    const assistantMessage: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+    };
+    setMessages(prev => [...prev, assistantMessage]);
+
     try {
-      const response = await api.post('/api/chat', {
-        message: message,
-        conversationId: conversationId,
-        model: selectedModel,
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          message: trimmedMessage,
+          conversationId: conversationId,
+          model: selectedModel,
+        }),
       });
 
-      // 添加助手回复
-      const assistantMessage: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content: response.data.reply,
-      };
-      setMessages(prev => [...prev, assistantMessage]);
-
-      // 更新或设置当前对话ID
-      if (response.data.conversationId) {
-        setConversationId(response.data.conversationId);
+      if (!response.ok) {
+        throw new Error('网络请求失败');
       }
 
-      // 刷新对话列表
-      loadConversations();
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) {
+        throw new Error('无法读取响应流');
+      }
+
+      let buffer = '';
+      let fullContent = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6));
+
+              if (data.error) {
+                antdMessage.error(data.error);
+                break;
+              }
+
+              if (data.content) {
+                fullContent += data.content;
+                // 更新助手消息内容
+                setMessages(prev => prev.map(msg =>
+                  msg.id === assistantId
+                    ? { ...msg, content: fullContent }
+                    : msg
+                ));
+              }
+
+              if (data.done) {
+                // 流式传输完成
+                if (data.conversationId) {
+                  setConversationId(data.conversationId);
+                }
+                // 刷新对话列表
+                loadConversations();
+              }
+            } catch (e) {
+              console.error('解析流式数据出错:', e);
+            }
+          }
+        }
+      }
     } catch (error: any) {
-      const errorMsg = error.response?.data?.error || '发送失败，请重试';
+      const errorMsg = error.message || '发送失败，请重试';
       antdMessage.error(errorMsg);
+      // 移除失败的助手消息
+      setMessages(prev => prev.filter(msg => msg.id !== assistantId));
     } finally {
       setLoading(false);
     }
@@ -337,7 +409,7 @@ export default function ChatInterface() {
                     key={msg.id}
                     placement={msg.role === 'user' ? 'end' : 'start'}
                     avatar={msg.role === 'user' ? '👤' : '🤖'}
-                    content={msg.content}
+                    content={msg.role === 'user' ? msg.content : <MessageContent content={msg.content} />}
                     variant={msg.role === 'user' ? 'filled' : 'outlined'}
                     styles={{
                       content: {
@@ -359,6 +431,8 @@ export default function ChatInterface() {
               placeholder="请输入消息... (Enter 发送，Shift+Enter 换行)"
               onSubmit={handleRequest}
               loading={loading}
+              value={inputValue}
+              onChange={setInputValue}
             />
           </div>
         </div>

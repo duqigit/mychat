@@ -6,7 +6,8 @@
       "Bash(docker-compose up:*)",
       "Bash(docker compose up:*)",
       "Bash(npx prisma init:*)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(npx prisma migrate:*)"
     ]
   }
 }
