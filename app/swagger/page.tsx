@@ -11,9 +11,12 @@ const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
-      height: '100vh'
+      height: '100vh',
+      backgroundColor: 'rgba(255, 255, 255, 0.95)'
     }}>
-      <Spin size="large" tip="加载 API 文档中..." />
+      <Spin size="large" tip="加载 API 文档中...">
+        <div />
+      </Spin>
     </div>
   ),
 });
