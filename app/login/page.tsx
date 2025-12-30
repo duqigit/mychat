@@ -56,7 +56,7 @@ export default function LoginPage() {
           boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
         }}
       >
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
           <div style={{ textAlign: 'center' }}>
             <RobotOutlined style={{ fontSize: 48, color: '#667eea' }} />
             <h1 style={{ marginTop: 16, fontSize: 28, fontWeight: 'bold' }}>
