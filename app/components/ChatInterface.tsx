@@ -1,12 +1,13 @@
 'use client';
 
 import { Bubble, Sender } from '@ant-design/x';
-import { Space, Button, message as antdMessage, Card } from 'antd';
-import { DeleteOutlined, ApiOutlined, RobotOutlined } from '@ant-design/icons';
+import { Space, Button, message as antdMessage, Card, Select } from 'antd';
+import { DeleteOutlined, ApiOutlined, RobotOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import axios from 'axios';
 import WelcomeScreen from './WelcomeScreen';
+import type { AIModel } from '@/app/lib/types';
 
 interface ChatMessage {
   id: string;
@@ -18,6 +19,7 @@ export default function ChatInterface() {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<AIModel>('qwen');
 
   const handleRequest = async (message: string) => {
     if (!message.trim()) return;
@@ -34,7 +36,8 @@ export default function ChatInterface() {
     try {
       const response = await axios.post('/api/chat', {
         message: message,
-        history: messages.slice(-6)
+        history: messages.slice(-6),
+        model: selectedModel,
       });
 
       // 添加助手回复
@@ -57,6 +60,29 @@ export default function ChatInterface() {
     antdMessage.success('对话已清空');
   };
 
+  const modelOptions = [
+    {
+      value: 'claude',
+      label: (
+        <Space>
+          <ThunderboltOutlined />
+          Claude 3.5 Sonnet
+        </Space>
+      ),
+    },
+    {
+      value: 'qwen',
+      label: (
+        <Space>
+          <RobotOutlined />
+          通义千问 Turbo
+        </Space>
+      ),
+    },
+  ];
+
+  const modelDisplayName = selectedModel === 'claude' ? 'Claude 3.5 Sonnet' : '通义千问';
+
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* 顶部工具栏 */}
@@ -76,11 +102,18 @@ export default function ChatInterface() {
                 AI 聊天助手
               </div>
               <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>
-                基于通义千问 · Powered by Ant Design X
+                当前模型：{modelDisplayName} · Powered by Ant Design X
               </div>
             </div>
           </Space>
           <Space>
+            <Select
+              value={selectedModel}
+              onChange={setSelectedModel}
+              options={modelOptions}
+              style={{ width: 200 }}
+              size="large"
+            />
             <Button
               icon={<ApiOutlined />}
               onClick={() => router.push('/swagger')}
