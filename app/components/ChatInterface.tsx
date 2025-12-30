@@ -38,6 +38,7 @@ export default function ChatInterface() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [inputValue, setInputValue] = useState('');
+  const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
 
   // 加载对话列表
   useEffect(() => {
@@ -313,6 +314,8 @@ export default function ChatInterface() {
                 <div
                   key={conv.id}
                   onClick={() => loadConversationMessages(conv.id)}
+                  onMouseEnter={() => setHoveredConvId(conv.id)}
+                  onMouseLeave={() => setHoveredConvId(null)}
                   style={{
                     padding: '12px 16px',
                     cursor: 'pointer',
@@ -343,34 +346,36 @@ export default function ChatInterface() {
                       通义千问 · {new Date(conv.updatedAt).toLocaleDateString()}
                     </Text>
                   </div>
-                  <Dropdown
-                    menu={{
-                      items: [
-                        {
-                          key: 'rename',
-                          label: '修改标题',
-                          icon: <EditOutlined />,
-                          onClick: (e) => renameConversation(conv.id, conv.title, e.domEvent as React.MouseEvent)
-                        },
-                        {
-                          key: 'delete',
-                          label: '删除对话',
-                          icon: <DeleteOutlined />,
-                          danger: true,
-                          onClick: (e) => deleteConversation(conv.id, e.domEvent as React.MouseEvent)
-                        }
-                      ]
-                    }}
-                    trigger={['click']}
-                  >
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<MoreOutlined />}
-                      onClick={(e) => e.stopPropagation()}
-                      style={{ marginTop: 2 }}
-                    />
-                  </Dropdown>
+                  {hoveredConvId === conv.id && (
+                    <Dropdown
+                      menu={{
+                        items: [
+                          {
+                            key: 'rename',
+                            label: '修改标题',
+                            icon: <EditOutlined />,
+                            onClick: (e) => renameConversation(conv.id, conv.title, e.domEvent as React.MouseEvent)
+                          },
+                          {
+                            key: 'delete',
+                            label: '删除对话',
+                            icon: <DeleteOutlined />,
+                            danger: true,
+                            onClick: (e) => deleteConversation(conv.id, e.domEvent as React.MouseEvent)
+                          }
+                        ]
+                      }}
+                      trigger={['click']}
+                    >
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<MoreOutlined />}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ marginTop: 2 }}
+                      />
+                    </Dropdown>
+                  )}
                 </div>
               ))}
             </div>
