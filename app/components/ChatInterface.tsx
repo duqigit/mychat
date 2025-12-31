@@ -3,7 +3,7 @@
 import { Bubble, Sender } from '@ant-design/x';
 import { Space, Button, message as antdMessage, Card, Typography, Spin, Dropdown, Modal, Input } from 'antd';
 import { DeleteOutlined, ApiOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined } from '@ant-design/icons';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams, usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import api from '@/app/lib/axios';
 import { useAuth } from '@/app/contexts/AuthContext';
@@ -30,6 +30,8 @@ interface Conversation {
 
 export default function ChatInterface() {
   const router = useRouter();
+  const params = useParams();
+  const pathname = usePathname();
   const { user, logout } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,18 @@ export default function ChatInterface() {
   useEffect(() => {
     loadConversations();
   }, []);
+
+  // 从 URL 加载对话
+  useEffect(() => {
+    const convId = params?.id as string | undefined;
+    if (convId && convId !== conversationId) {
+      loadConversationMessages(convId);
+    } else if (!convId && conversationId) {
+      // 如果 URL 没有 ID 但当前有会话，清空
+      setMessages([]);
+      setConversationId(null);
+    }
+  }, [params?.id]);
 
   const loadConversations = async () => {
     try {
@@ -64,6 +78,8 @@ export default function ChatInterface() {
       const response = await api.get(`/api/conversations/${convId}/messages`);
       setMessages(response.data.messages || []);
       setConversationId(convId);
+      // 使用 replaceState 更新 URL，避免触发路由变化和页面重新渲染
+      window.history.replaceState(null, '', `/chat/${convId}`);
     } catch (error: any) {
       antdMessage.error('加载历史消息失败');
     } finally {
@@ -75,6 +91,8 @@ export default function ChatInterface() {
   const createNewConversation = () => {
     setMessages([]);
     setConversationId(null);
+    // 使用 replaceState 更新 URL，避免触发路由变化和页面重新渲染
+    window.history.replaceState(null, '', '/chat');
     antdMessage.success('已创建新对话');
   };
 

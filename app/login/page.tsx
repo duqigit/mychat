@@ -17,7 +17,7 @@ export default function LoginPage() {
     try {
       await login(values.email, values.password);
       message.success('登录成功!');
-      router.push('/');
+      router.push('/chat');
     } catch (error: any) {
       const errorMsg = error.response?.data?.error || '登录失败,请重试';
       message.error(errorMsg);
@@ -31,7 +31,7 @@ export default function LoginPage() {
     try {
       await register(values.email, values.password, values.name);
       message.success('注册成功!');
-      router.push('/');
+      router.push('/chat');
     } catch (error: any) {
       const errorMsg = error.response?.data?.error || '注册失败,请重试';
       message.error(errorMsg);
