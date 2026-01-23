@@ -1,10 +1,10 @@
 import { ChatAlibabaTongyi } from "@langchain/community/chat_models/alibaba_tongyi";
 import { HumanMessage, SystemMessage, AIMessage } from "@langchain/core/messages";
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
-import type { AIModel } from '@/app/lib/types';
 import { prisma } from '@/app/lib/prisma';
 import { getUserFromRequest } from '@/app/lib/auth';
+
+const CLAUDE_API_BASE = 'https://crs.itssx.com/api/v1';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -13,10 +13,10 @@ interface Message {
 
 export async function POST(request: NextRequest) {
   try {
-    const { message, conversationId, model = 'qwen' }: {
+    const { message, conversationId, modelId = 'claude-sonnet-4-5-20250929' }: {
       message: string;
       conversationId?: string;
-      model?: AIModel;
+      modelId?: string;
     } = await request.json();
 
     if (!message || typeof message !== 'string') {
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
         data: {
           userId: user.userId,
           title: message.substring(0, 50), // 使用第一条消息的前50个字符作为标题
-          model,
+          model: modelId,
         },
       });
     }
@@ -82,20 +82,16 @@ export async function POST(request: NextRequest) {
         try {
           let fullReply = '';
 
-          if (model === 'claude') {
+          // 判断是否是通义千问模型
+          const isQwenModel = modelId.startsWith('qwen');
+
+          if (!isQwenModel) {
             // 使用 Claude API 流式输出
             if (!process.env.ANTHROPIC_API_KEY) {
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: 'Claude API Key 未配置' })}\n\n`));
               controller.close();
               return;
             }
-
-            const anthropic = new Anthropic({
-              apiKey: process.env.ANTHROPIC_API_KEY,
-              ...(process.env.ANTHROPIC_BASE_URL && {
-                baseURL: process.env.ANTHROPIC_BASE_URL,
-              }),
-            });
 
             const systemPrompt = "你是一个helpful、友好、专业的 AI 助手。请用简洁明了的方式回答问题。";
 
@@ -109,25 +105,67 @@ export async function POST(request: NextRequest) {
               content: message,
             });
 
-            const stream = await anthropic.messages.stream({
-              model: "claude-sonnet-4-5-20250929",
-              max_tokens: 2048,
-              system: systemPrompt,
-              messages: claudeMessages,
+            const apiResponse = await fetch(`${CLAUDE_API_BASE}/messages`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': process.env.ANTHROPIC_API_KEY || '',
+              },
+              body: JSON.stringify({
+                model: modelId,
+                max_tokens: 102400,
+                messages: claudeMessages,
+                stream: true,
+              }),
             });
 
-            for await (const chunk of stream) {
-              if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-                const text = chunk.delta.text;
-                fullReply += text;
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: text })}\n\n`));
+            if (!apiResponse.ok) {
+              const errorText = await apiResponse.text();
+              console.error('Claude API Error:', apiResponse.status, errorText);
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: `API 错误: ${apiResponse.status}` })}\n\n`));
+              controller.close();
+              return;
+            }
+
+            const reader = apiResponse.body?.getReader();
+            if (!reader) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: '无法读取响应流' })}\n\n`));
+              controller.close();
+              return;
+            }
+
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || '';
+
+              for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                  const data = line.slice(6);
+                  if (data === '[DONE]') continue;
+                  try {
+                    const parsed = JSON.parse(data);
+                    if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+                      fullReply += parsed.delta.text;
+                      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: parsed.delta.text })}\n\n`));
+                    }
+                  } catch (e) {
+                    // 忽略解析错误
+                  }
+                }
               }
             }
           } else {
             // 使用通义千问 API 流式输出
             const chat = new ChatAlibabaTongyi({
               alibabaApiKey: process.env.DASHSCOPE_API_KEY,
-              model: "qwen-turbo",
+              model: modelId,
               temperature: 0.7,
               streaming: true,
             });
@@ -207,10 +245,6 @@ export async function GET() {
   return NextResponse.json({
     status: 'ok',
     message: 'Chat API is running',
-    models: {
-      qwen: ['qwen-turbo', 'qwen-plus', 'qwen-max'],
-      claude: ['claude-sonnet-4-5-20250929']
-    },
-    version: '3.0.0'
+    version: '3.2.0'
   });
 }

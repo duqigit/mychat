@@ -1,17 +1,23 @@
 'use client';
 
 import { Bubble, Sender } from '@ant-design/x';
-import { Space, Button, message as antdMessage, Card, Typography, Spin, Dropdown, Modal, Input } from 'antd';
-import { DeleteOutlined, ApiOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined } from '@ant-design/icons';
-import { useRouter, useParams, usePathname } from 'next/navigation';
+import { Space, Button, message as antdMessage, Typography, Spin, Dropdown, Modal, Input, Select } from 'antd';
+import { DeleteOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined } from '@ant-design/icons';
+import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import api from '@/app/lib/axios';
 import { useAuth } from '@/app/contexts/AuthContext';
 import WelcomeScreen from './WelcomeScreen';
 import MessageContent from './MessageContent';
-import type { AIModel } from '@/app/lib/types';
 
 const { Text } = Typography;
+
+interface ModelConfig {
+  id: string;
+  object: string;
+  created: number;
+  owned_by: string;
+}
 
 interface ChatMessage {
   id: string;
@@ -22,7 +28,7 @@ interface ChatMessage {
 interface Conversation {
   id: string;
   title: string;
-  model: AIModel;
+  model?: string;
   createdAt: string;
   updatedAt: string;
   messages?: ChatMessage[];
@@ -31,16 +37,45 @@ interface Conversation {
 export default function ChatInterface() {
   const router = useRouter();
   const params = useParams();
-  const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<AIModel>('qwen');
+  const [selectedModel, setSelectedModel] = useState<string>('claude-sonnet-4-5-20250929');
+  const [models, setModels] = useState<ModelConfig[]>([]);
+  const [loadingModels, setLoadingModels] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
+
+  // 获取模型显示名称
+  const getModelDisplayName = (modelId: string | undefined) => {
+    if (!modelId) return '未知模型';
+    return modelId;
+  };
+
+  // 加载模型列表
+  useEffect(() => {
+    loadModels();
+  }, []);
+
+  const loadModels = async () => {
+    try {
+      setLoadingModels(true);
+      const response = await api.get('/api/models');
+      const modelList = response.data.models || [];
+      setModels(modelList);
+      // 设置默认模型为第一个
+      if (modelList.length > 0 && !modelList.find((m: ModelConfig) => m.id === selectedModel)) {
+        setSelectedModel(modelList[0].id);
+      }
+    } catch (error) {
+      console.error('加载模型列表失败:', error);
+    } finally {
+      setLoadingModels(false);
+    }
+  };
 
   // 加载对话列表
   useEffect(() => {
@@ -135,7 +170,7 @@ export default function ChatInterface() {
         body: JSON.stringify({
           message: trimmedMessage,
           conversationId: conversationId,
-          model: selectedModel,
+          modelId: selectedModel,
         }),
       });
 
@@ -361,7 +396,7 @@ export default function ChatInterface() {
                       {conv.title}
                     </Text>
                     <Text type="secondary" style={{ fontSize: 12 }}>
-                      通义千问 · {new Date(conv.updatedAt).toLocaleDateString()}
+                      {getModelDisplayName(conv.model)} · {new Date(conv.updatedAt).toLocaleDateString()}
                     </Text>
                   </div>
                   {hoveredConvId === conv.id && (
@@ -450,6 +485,28 @@ export default function ChatInterface() {
 
           {/* 输入框 */}
           <div style={{ padding: '16px 24px', borderTop: '1px solid #e8e8e8', background: 'white' }}>
+            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <RobotOutlined style={{ color: '#667eea' }} />
+              <Select
+                value={selectedModel}
+                onChange={setSelectedModel}
+                style={{ width: 280 }}
+                loading={loadingModels}
+                options={models.map(model => ({
+                  value: model.id,
+                  label: (
+                    <div>
+                      <div style={{ fontWeight: 500 }}>{model.id}</div>
+                      <div style={{ fontSize: 12, color: '#888' }}>由 {model.owned_by} 提供</div>
+                    </div>
+                  ),
+                }))}
+                optionLabelProp="label"
+                labelRender={(props) => {
+                  return props.value as string;
+                }}
+              />
+            </div>
             <Sender
               placeholder="请输入消息... (Enter 发送，Shift+Enter 换行)"
               onSubmit={handleRequest}
