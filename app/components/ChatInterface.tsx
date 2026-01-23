@@ -2,7 +2,7 @@
 
 import { Bubble, Sender } from '@ant-design/x';
 import { Space, Button, message as antdMessage, Typography, Spin, Dropdown, Modal, Input, Select } from 'antd';
-import { DeleteOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined } from '@ant-design/icons';
+import { DeleteOutlined, RobotOutlined, LogoutOutlined, PlusOutlined, MessageOutlined, MoreOutlined, EditOutlined, MenuOutlined, CloseOutlined } from '@ant-design/icons';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import api from '@/app/lib/axios';
@@ -48,6 +48,21 @@ export default function ChatInterface() {
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // 检测移动端
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      setSidebarOpen(!mobile); // 移动端默认隐藏侧边栏
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // 获取模型显示名称
   const getModelDisplayName = (modelId: string | undefined) => {
@@ -329,30 +344,96 @@ export default function ChatInterface() {
   };
 
   return (
-    <div style={{ height: '100vh', display: 'flex' }}>
-      {/* 左侧对话列表 */}
+    <div
+      className="animated-bg"
+      style={{ height: '100vh', display: 'flex', overflow: 'hidden', position: 'relative' }}
+    >
+      {/* 移动端遮罩层 */}
+      {isMobile && sidebarOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 15,
+            opacity: 0,
+            animation: 'fade-in 0.3s ease forwards',
+          }}
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* 左侧对话列表 - Glassmorphism Sidebar */}
       <div style={{
-        width: 280,
-        background: '#fafafa',
-        borderRight: '1px solid #e8e8e8',
+        width: isMobile ? '85vw' : 280,
+        maxWidth: isMobile ? 320 : 280,
+        background: 'var(--glass-bg)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        borderRight: '1px solid var(--glass-border)',
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        position: isMobile ? 'fixed' : 'relative',
+        left: isMobile ? (sidebarOpen ? 0 : '-100%') : 0,
+        top: 0,
+        bottom: 0,
+        zIndex: 20,
+        boxShadow: 'var(--glass-shadow)',
+        transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
       }}>
         {/* 对话列表标题和新建按钮 */}
         <div style={{
-          padding: '16px',
-          borderBottom: '1px solid #e8e8e8',
-          background: 'white'
+          padding: 'var(--space-md)',
+          borderBottom: '1px solid var(--color-border)',
+          background: 'rgba(17, 24, 39, 0.5)',
         }}>
+          {/* 移动端关闭按钮 */}
+          {isMobile && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-md)' }}>
+              <h2 className="gradient-text" style={{ margin: 0, fontSize: 20, fontFamily: 'var(--font-display)' }}>
+                对话列表
+              </h2>
+              <Button
+                type="text"
+                icon={<CloseOutlined />}
+                onClick={() => setSidebarOpen(false)}
+                style={{
+                  color: 'var(--color-text-secondary)',
+                  width: 40,
+                  height: 40,
+                }}
+              />
+            </div>
+          )}
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={createNewConversation}
+            onClick={() => {
+              createNewConversation();
+              if (isMobile) setSidebarOpen(false);
+            }}
             block
             size="large"
             style={{
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              border: 'none'
+              background: 'var(--gradient-aurora)',
+              border: 'none',
+              height: 48,
+              fontSize: 16,
+              fontWeight: 600,
+              borderRadius: 'var(--radius-md)',
+              boxShadow: '0 4px 16px rgba(139, 92, 246, 0.3)',
+              transition: 'all var(--transition-base)',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 6px 24px rgba(139, 92, 246, 0.5)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 4px 16px rgba(139, 92, 246, 0.3)';
             }}
           >
             新建对话
@@ -360,29 +441,64 @@ export default function ChatInterface() {
         </div>
 
         {/* 对话列表 */}
-        <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          minHeight: 0,
+          padding: 'var(--space-xs)',
+        }}>
           <Spin spinning={loadingConversations}>
-            <div>
-              {conversations.map((conv) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
+              {conversations.map((conv, index) => (
                 <div
                   key={conv.id}
-                  onClick={() => loadConversationMessages(conv.id)}
+                  onClick={() => {
+                    loadConversationMessages(conv.id);
+                    if (isMobile) setSidebarOpen(false);
+                  }}
                   onMouseEnter={() => setHoveredConvId(conv.id)}
                   onMouseLeave={() => setHoveredConvId(null)}
                   style={{
-                    padding: '12px 16px',
+                    padding: '12px 14px',
                     cursor: 'pointer',
-                    background: conversationId === conv.id ? '#e6f7ff' : 'transparent',
-                    borderLeft: conversationId === conv.id ? '3px solid #1890ff' : '3px solid transparent',
-                    transition: 'all 0.3s',
-                    borderBottom: '1px solid #f0f0f0',
+                    background: conversationId === conv.id
+                      ? 'rgba(139, 92, 246, 0.2)'
+                      : 'rgba(30, 42, 58, 0.4)',
+                    border: conversationId === conv.id
+                      ? '1px solid rgba(139, 92, 246, 0.5)'
+                      : '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-md)',
+                    transition: 'all var(--transition-base)',
                     display: 'flex',
                     alignItems: 'flex-start',
-                    gap: '12px',
-                    position: 'relative'
+                    gap: '10px',
+                    position: 'relative',
+                    opacity: 0,
+                    animation: `fade-in 0.4s ease forwards ${index * 0.05}s`,
+                  }}
+                  onMouseOver={(e) => {
+                    if (conversationId !== conv.id) {
+                      e.currentTarget.style.background = 'rgba(30, 42, 58, 0.7)';
+                      e.currentTarget.style.borderColor = 'var(--aurora-purple)';
+                      e.currentTarget.style.transform = 'translateX(4px)';
+                    }
+                  }}
+                  onMouseOut={(e) => {
+                    if (conversationId !== conv.id) {
+                      e.currentTarget.style.background = 'rgba(30, 42, 58, 0.4)';
+                      e.currentTarget.style.borderColor = 'var(--color-border)';
+                      e.currentTarget.style.transform = 'translateX(0)';
+                    }
                   }}
                 >
-                  <MessageOutlined style={{ fontSize: 18, color: '#667eea', marginTop: 4 }} />
+                  <MessageOutlined
+                    style={{
+                      fontSize: 18,
+                      color: conversationId === conv.id ? 'var(--aurora-purple)' : 'var(--aurora-teal)',
+                      marginTop: 2,
+                      transition: 'color var(--transition-base)'
+                    }}
+                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Text
                       ellipsis
@@ -390,12 +506,19 @@ export default function ChatInterface() {
                         fontWeight: conversationId === conv.id ? 600 : 400,
                         fontSize: 14,
                         display: 'block',
-                        marginBottom: 4
+                        marginBottom: 4,
+                        color: 'var(--color-text-primary)',
                       }}
                     >
                       {conv.title}
                     </Text>
-                    <Text type="secondary" style={{ fontSize: 12 }}>
+                    <Text
+                      type="secondary"
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--color-text-muted)',
+                      }}
+                    >
                       {getModelDisplayName(conv.model)} · {new Date(conv.updatedAt).toLocaleDateString()}
                     </Text>
                   </div>
@@ -425,7 +548,10 @@ export default function ChatInterface() {
                         size="small"
                         icon={<MoreOutlined />}
                         onClick={(e) => e.stopPropagation()}
-                        style={{ marginTop: 2 }}
+                        style={{
+                          marginTop: 2,
+                          color: 'var(--color-text-secondary)',
+                        }}
                       />
                     </Dropdown>
                   )}
@@ -437,15 +563,20 @@ export default function ChatInterface() {
 
         {/* 退出登录按钮 */}
         <div style={{
-          padding: '16px',
-          borderTop: '1px solid #e8e8e8',
-          background: 'white'
+          padding: 'var(--space-md)',
+          borderTop: '1px solid var(--color-border)',
+          background: 'rgba(17, 24, 39, 0.5)',
         }}>
           <Button
             icon={<LogoutOutlined />}
             onClick={handleLogout}
             block
             danger
+            style={{
+              height: 44,
+              borderRadius: 'var(--radius-md)',
+              fontWeight: 500,
+            }}
           >
             退出登录
           </Button>
@@ -453,57 +584,155 @@ export default function ChatInterface() {
       </div>
 
       {/* 右侧主聊天区域 */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+        overflow: 'hidden',
+      }}>
+        {/* 移动端顶部栏 */}
+        {isMobile && (
+          <div
+            className="glass-card"
+            style={{
+              padding: 'var(--space-md)',
+              borderBottom: '1px solid var(--color-border)',
+              background: 'var(--glass-bg)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-md)',
+              zIndex: 10,
+            }}
+          >
+            <Button
+              type="text"
+              icon={<MenuOutlined />}
+              onClick={() => setSidebarOpen(true)}
+              style={{
+                color: 'var(--color-text-primary)',
+                fontSize: 20,
+                width: 40,
+                height: 40,
+              }}
+            />
+            <h1 className="gradient-text" style={{
+              margin: 0,
+              fontSize: 18,
+              fontFamily: 'var(--font-display)',
+              fontWeight: 600,
+            }}>
+              AI 聊天助手
+            </h1>
+          </div>
+        )}
+
         {/* 对话区域 */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#f5f7fa', minHeight: 0 }}>
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--color-bg-primary)',
+          minHeight: 0,
+          position: 'relative',
+        }}>
           {/* 消息列表 */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '24px', minHeight: 0 }}>
+          <div style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: 'var(--space-lg)',
+            minHeight: 0,
+            position: 'relative',
+            zIndex: 1,
+          }}>
             {messages.length === 0 ? (
               <WelcomeScreen onSelectPrompt={handleRequest} />
             ) : (
-              <Space vertical size="large" style={{ width: '100%' }}>
-                {messages.map((msg) => (
-                  <Bubble
+              <Space vertical size="large" style={{ width: '100%', maxWidth: 1000, margin: '0 auto' }}>
+                {messages.map((msg, index) => (
+                  <div
                     key={msg.id}
-                    placement={msg.role === 'user' ? 'end' : 'start'}
-                    avatar={msg.role === 'user' ? '👤' : '🤖'}
-                    content={msg.role === 'user' ? msg.content : <MessageContent content={msg.content} />}
-                    variant={msg.role === 'user' ? 'filled' : 'outlined'}
-                    styles={{
-                      content: {
-                        background: msg.role === 'user'
-                          ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                          : 'white',
-                        color: msg.role === 'user' ? 'white' : '#333',
-                      },
+                    style={{
+                      opacity: 0,
+                      animation: `fade-in 0.5s ease forwards ${index * 0.1}s`,
                     }}
-                  />
+                  >
+                    <Bubble
+                      placement={msg.role === 'user' ? 'end' : 'start'}
+                      avatar={msg.role === 'user' ? '👤' : '🤖'}
+                      content={msg.role === 'user' ? msg.content : <MessageContent content={msg.content} />}
+                      variant={msg.role === 'user' ? 'filled' : 'outlined'}
+                      styles={{
+                        content: {
+                          background: msg.role === 'user'
+                            ? 'var(--gradient-aurora)'
+                            : 'var(--glass-bg)',
+                          color: msg.role === 'user' ? 'white' : 'var(--color-text-primary)',
+                          border: msg.role === 'user' ? 'none' : '1px solid var(--glass-border)',
+                          backdropFilter: msg.role === 'assistant' ? 'blur(20px)' : 'none',
+                          WebkitBackdropFilter: msg.role === 'assistant' ? 'blur(20px)' : 'none',
+                          boxShadow: msg.role === 'user'
+                            ? '0 4px 16px rgba(139, 92, 246, 0.3)'
+                            : 'var(--glass-shadow)',
+                          fontSize: 15,
+                          lineHeight: 1.7,
+                        },
+                      }}
+                    />
+                  </div>
                 ))}
               </Space>
             )}
           </div>
 
-          {/* 输入框 */}
-          <div style={{ padding: '16px 24px', borderTop: '1px solid #e8e8e8', background: 'white' }}>
-            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <RobotOutlined style={{ color: '#667eea' }} />
+          {/* 输入框区域 */}
+          <div
+            className="glass-card"
+            style={{
+              padding: 'var(--space-md) var(--space-lg)',
+              borderTop: '1px solid var(--color-border)',
+              background: 'var(--glass-bg)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+              position: 'relative',
+              zIndex: 2,
+            }}
+          >
+            {/* 模型选择器 */}
+            <div style={{
+              marginBottom: 'var(--space-sm)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-sm)',
+              flexWrap: isMobile ? 'nowrap' : 'wrap',
+              overflow: isMobile ? 'hidden' : 'visible',
+            }}>
+              <RobotOutlined
+                style={{
+                  color: 'var(--aurora-purple)',
+                  fontSize: 18,
+                  flexShrink: 0,
+                }}
+              />
               <Select
                 value={selectedModel}
                 onChange={setSelectedModel}
-                style={{ width: 280 }}
+                style={{ width: isMobile ? '100%' : 280, minWidth: isMobile ? 0 : 280 }}
                 loading={loadingModels}
                 options={models.map(model => ({
                   value: model.id,
                   label: (
                     <div>
-                      <div style={{ fontWeight: 500 }}>{model.id}</div>
-                      <div style={{ fontSize: 12, color: '#888' }}>由 {model.owned_by} 提供</div>
+                      <div style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>{model.id}</div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>由 {model.owned_by} 提供</div>
                     </div>
                   ),
                 }))}
                 optionLabelProp="label"
                 labelRender={(props) => {
-                  return props.value as string;
+                  return <span style={{ color: 'var(--color-text-primary)', fontSize: isMobile ? 13 : 14 }}>{props.value as string}</span>;
                 }}
               />
             </div>
@@ -513,6 +742,11 @@ export default function ChatInterface() {
               loading={loading}
               value={inputValue}
               onChange={setInputValue}
+              style={{
+                background: 'var(--color-bg-tertiary)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-lg)',
+              }}
             />
           </div>
         </div>

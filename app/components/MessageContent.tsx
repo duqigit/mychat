@@ -90,11 +90,13 @@ export default function MessageContent({ content }: MessageContentProps) {
             <code
               className={className}
               style={{
-                background: '#f0f0f0',
-                padding: '2px 6px',
-                borderRadius: 3,
+                background: 'rgba(139, 92, 246, 0.15)',
+                color: 'var(--aurora-purple)',
+                padding: '2px 8px',
+                borderRadius: 'var(--radius-sm)',
                 fontSize: '0.9em',
-                fontFamily: 'Monaco, Consolas, monospace'
+                fontFamily: 'var(--font-mono)',
+                border: '1px solid rgba(139, 92, 246, 0.3)'
               }}
               {...props}
             >
@@ -103,22 +105,38 @@ export default function MessageContent({ content }: MessageContentProps) {
           );
         },
         p({ children }: any) {
-          return <p style={{ marginBottom: 12, lineHeight: 1.6 }}>{children}</p>;
+          return <p style={{
+            marginBottom: 12,
+            lineHeight: 1.7,
+            color: 'var(--color-text-primary)'
+          }}>{children}</p>;
         },
         ul({ children }: any) {
-          return <ul style={{ marginBottom: 12, paddingLeft: 24, lineHeight: 1.8 }}>{children}</ul>;
+          return <ul style={{
+            marginBottom: 12,
+            paddingLeft: 24,
+            lineHeight: 1.8,
+            color: 'var(--color-text-primary)'
+          }}>{children}</ul>;
         },
         ol({ children }: any) {
-          return <ol style={{ marginBottom: 12, paddingLeft: 24, lineHeight: 1.8 }}>{children}</ol>;
+          return <ol style={{
+            marginBottom: 12,
+            paddingLeft: 24,
+            lineHeight: 1.8,
+            color: 'var(--color-text-primary)'
+          }}>{children}</ol>;
         },
         blockquote({ children }: any) {
           return (
             <blockquote style={{
               margin: '16px 0',
-              padding: '12px 16px',
-              borderLeft: '4px solid #667eea',
-              background: '#f5f7fa',
-              color: '#666'
+              padding: '14px 18px',
+              borderLeft: '4px solid var(--aurora-purple)',
+              background: 'rgba(139, 92, 246, 0.1)',
+              color: 'var(--color-text-secondary)',
+              borderRadius: 'var(--radius-sm)',
+              fontStyle: 'italic'
             }}>
               {children}
             </blockquote>
@@ -130,7 +148,9 @@ export default function MessageContent({ content }: MessageContentProps) {
               <table style={{
                 width: '100%',
                 borderCollapse: 'collapse',
-                border: '1px solid #e8e8e8'
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                overflow: 'hidden'
               }}>
                 {children}
               </table>
@@ -140,11 +160,13 @@ export default function MessageContent({ content }: MessageContentProps) {
         th({ children }: any) {
           return (
             <th style={{
-              padding: '8px 12px',
-              background: '#fafafa',
-              borderBottom: '2px solid #e8e8e8',
+              padding: '10px 14px',
+              background: 'var(--color-bg-tertiary)',
+              borderBottom: '2px solid var(--color-border)',
               textAlign: 'left',
-              fontWeight: 600
+              fontWeight: 600,
+              color: 'var(--color-text-primary)',
+              fontFamily: 'var(--font-display)'
             }}>
               {children}
             </th>
@@ -153,8 +175,9 @@ export default function MessageContent({ content }: MessageContentProps) {
         td({ children }: any) {
           return (
             <td style={{
-              padding: '8px 12px',
-              borderBottom: '1px solid #e8e8e8'
+              padding: '10px 14px',
+              borderBottom: '1px solid var(--color-border)',
+              color: 'var(--color-text-secondary)'
             }}>
               {children}
             </td>

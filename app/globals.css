@@ -1,3 +1,88 @@
+/* =========================================
+   Midnight Aurora Design System
+   A sophisticated dark theme with ethereal glow effects
+   ========================================= */
+
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+
+:root {
+  /* Color Palette - Midnight Aurora */
+  --color-bg-primary: #0a0e17;
+  --color-bg-secondary: #111827;
+  --color-bg-tertiary: #1a2332;
+  --color-bg-elevated: #1e2a3a;
+
+  /* Aurora Gradient Colors */
+  --aurora-teal: #14b8a6;
+  --aurora-cyan: #06b6d4;
+  --aurora-purple: #8b5cf6;
+  --aurora-pink: #ec4899;
+  --aurora-blue: #3b82f6;
+
+  /* Text Colors */
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-inverse: #0f172a;
+
+  /* Border & Divider */
+  --color-border: rgba(148, 163, 184, 0.15);
+  --color-border-hover: rgba(148, 163, 184, 0.3);
+
+  /* Glass morphism */
+  --glass-bg: rgba(30, 42, 58, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+
+  /* Gradients */
+  --gradient-aurora: linear-gradient(135deg, var(--aurora-teal), var(--aurora-purple), var(--aurora-pink));
+  --gradient-aurora-soft: linear-gradient(135deg, rgba(20, 184, 166, 0.2), rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2));
+  --gradient-surface: linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-primary) 100%);
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 40px rgba(139, 92, 246, 0.3);
+
+  /* Typography */
+  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-overlay: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+
+  /* Sidebar width */
+  --sidebar-width: 300px;
+  --sidebar-collapsed-width: 0px;
+}
+
+/* Reset & Base */
 * {
   box-sizing: border-box;
   padding: 0;
@@ -7,35 +92,635 @@
 html,
 body {
   max-width: 100vw;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  overflow-x: hidden;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  color: #333;
-  background: #f5f7fa;
+  color: var(--color-text-primary);
+  background: var(--color-bg-primary);
+  line-height: 1.6;
 }
 
-/* 自定义滚动条 */
+/* Headings use display font */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Custom Scrollbar - Sleek */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #999;
-  border-radius: 4px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c0c0c0;
-  border-radius: 4px;
+  background: var(--color-text-muted);
+  border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a0a0a0;
+  background: var(--color-text-secondary);
+}
+
+/* Selection */
+::selection {
+  background: var(--aurora-purple);
+  color: white;
+}
+
+/* =========================================
+   Utility Classes
+   ========================================= */
+
+/* Glass morphism card */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Aurora glow effect */
+.aurora-glow {
+  position: relative;
+}
+
+.aurora-glow::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: var(--gradient-aurora);
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0.5;
+  filter: blur(20px);
+  transition: opacity var(--transition-base);
+}
+
+.aurora-glow:hover::before {
+  opacity: 0.8;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: var(--gradient-aurora);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Animated background */
+.animated-bg {
+  position: relative;
+  overflow: hidden;
+}
+
+.animated-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(236, 72, 153, 0.08) 0%, transparent 60%);
+  z-index: 0;
+  animation: aurora-shift 20s ease-in-out infinite;
+}
+
+@keyframes aurora-shift {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.1) rotate(5deg);
+  }
+}
+
+/* =========================================
+   Animation Keyframes
+   ========================================= */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.5);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes slide-in-left-smooth {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 平滑滚动条 */
+.smooth-scroll {
+  scroll-behavior: smooth;
+}
+
+/* 加载骨架屏效果 */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-tertiary) 25%,
+    var(--color-bg-elevated) 50%,
+    var(--color-bg-tertiary) 75%
+  );
+  background-size: 2000px 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* =========================================
+   Responsive Breakpoints
+   ========================================= */
+
+/* Mobile-first approach */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 100%;
+    --space-lg: 16px;
+    --space-xl: 24px;
+  }
+
+  /* 防止移动端缩放 */
+  html {
+    -webkit-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+  }
+
+  /* 优化移动端触摸体验 */
+  * {
+    -webkit-tap-highlight-color: rgba(139, 92, 246, 0.2);
+  }
+
+  /* 移动端按钮优化 */
+  button {
+    touch-action: manipulation;
+  }
+
+  /* 移动端输入框优化 */
+  input, textarea {
+    font-size: 16px !important; /* 防止iOS自动缩放 */
+  }
+
+  /* 移动端气泡消息优化 */
+  .ant-bubble {
+    max-width: 90% !important;
+  }
+
+  /* 移动端滚动优化 */
+  .smooth-scroll {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+}
+
+/* =========================================
+   Ant Design Dark Theme Overrides
+   ========================================= */
+
+/* Button overrides */
+.ant-btn {
+  font-family: var(--font-body);
+  font-weight: 500;
+  border-radius: var(--radius-md) !important;
+  transition: all var(--transition-base) !important;
+}
+
+.ant-btn-primary {
+  background: var(--gradient-aurora) !important;
+  border: none !important;
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3) !important;
+}
+
+.ant-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.4) !important;
+}
+
+.ant-btn-default {
+  background: var(--color-bg-tertiary) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.ant-btn-default:hover {
+  border-color: var(--aurora-purple) !important;
+  color: var(--aurora-purple) !important;
+}
+
+/* Input overrides */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector {
+  background: var(--color-bg-tertiary) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  color: var(--color-text-primary) !important;
+  transition: all var(--transition-base) !important;
+}
+
+/* 确保 affix-wrapper 和 password 包裹器始终保持正确背景 */
+.ant-input-affix-wrapper,
+.ant-input-password {
+  background: var(--color-bg-tertiary) !important;
+}
+
+/* 确保包裹器内的 input 背景与包裹器一致 */
+.ant-input-affix-wrapper input,
+.ant-input-password input {
+  background: transparent !important;
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector {
+  border-color: transparent !important;
+  box-shadow: 0 0 0 2px var(--aurora-purple),
+              0 0 30px rgba(139, 92, 246, 0.3) !important;
+  background: rgba(30, 42, 58, 0.8) !important;
+  outline: none !important;
+}
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-select-selector:hover {
+  border-color: transparent !important;
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.5),
+              0 0 20px rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-input::placeholder,
+.ant-input-password input::placeholder {
+  color: var(--color-text-muted) !important;
+  opacity: 0.6;
+}
+
+.ant-input-prefix,
+.ant-input-suffix {
+  color: var(--color-text-muted) !important;
+  transition: color var(--transition-base);
+}
+
+.ant-input-affix-wrapper-focused .ant-input-prefix,
+.ant-input-affix-wrapper-focused .ant-input-suffix {
+  color: var(--aurora-purple) !important;
+}
+
+/* 确保内部 input 元素聚焦时无边框 */
+.ant-input-affix-wrapper .ant-input,
+.ant-input-affix-wrapper .ant-input:focus,
+.ant-input-affix-wrapper .ant-input:hover {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+.ant-input-password .ant-input,
+.ant-input-password .ant-input:focus,
+.ant-input-password .ant-input:hover {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+/* 防止浏览器自动填充时背景变白 */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+.ant-input:-webkit-autofill,
+.ant-input:-webkit-autofill:hover,
+.ant-input:-webkit-autofill:focus,
+.ant-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-bg-tertiary) inset !important;
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+  background-color: var(--color-bg-tertiary) !important;
+  caret-color: var(--color-text-primary) !important;
+}
+
+/* 对于包裹在 affix-wrapper 内的 input，使用暗色背景 */
+.ant-input-affix-wrapper input:-webkit-autofill,
+.ant-input-affix-wrapper input:-webkit-autofill:hover,
+.ant-input-affix-wrapper input:-webkit-autofill:focus,
+.ant-input-affix-wrapper input:-webkit-autofill:active,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill:hover,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill:focus,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill:active,
+.ant-input-password input:-webkit-autofill,
+.ant-input-password input:-webkit-autofill:hover,
+.ant-input-password input:-webkit-autofill:focus,
+.ant-input-password input:-webkit-autofill:active,
+.ant-input-password .ant-input:-webkit-autofill,
+.ant-input-password .ant-input:-webkit-autofill:hover,
+.ant-input-password .ant-input:-webkit-autofill:focus,
+.ant-input-password .ant-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #1a2332 inset !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+  background-color: #1a2332 !important;
+  caret-color: #f1f5f9 !important;
+  color: #f1f5f9 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 强制所有状态下保持暗色背景 */
+.ant-input-affix-wrapper:has(input:-webkit-autofill),
+.ant-input-password:has(input:-webkit-autofill) {
+  background: var(--color-bg-tertiary) !important;
+}
+
+/* Password input 特殊处理 */
+.ant-input-password {
+  transition: all var(--transition-base) !important;
+}
+
+.ant-input-password:hover {
+  border-color: transparent !important;
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.5),
+              0 0 20px rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-input-password-focused {
+  border-color: transparent !important;
+  box-shadow: 0 0 0 2px var(--aurora-purple),
+              0 0 30px rgba(139, 92, 246, 0.3) !important;
+  background: rgba(30, 42, 58, 0.8) !important;
+  outline: none !important;
+}
+
+/* Card overrides */
+.ant-card {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--radius-lg) !important;
+}
+
+/* Tabs overrides */
+.ant-tabs {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-tabs-tab {
+  color: var(--color-text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+.ant-tabs-tab:hover {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--aurora-purple) !important;
+}
+
+.ant-tabs-ink-bar {
+  background: var(--gradient-aurora) !important;
+}
+
+/* Select dropdown */
+.ant-select-dropdown {
+  background: var(--color-bg-elevated) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+}
+
+.ant-select-item {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-select-item-option-selected {
+  background: rgba(139, 92, 246, 0.2) !important;
+}
+
+.ant-select-item-option-active {
+  background: var(--color-bg-tertiary) !important;
+}
+
+/* Modal overrides */
+.ant-modal-content {
+  background: var(--color-bg-secondary) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-lg) !important;
+}
+
+.ant-modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--color-border) !important;
+}
+
+.ant-modal-title {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-modal-close-x {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Message overrides */
+.ant-message-notice-content {
+  background: var(--color-bg-elevated) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  color: var(--color-text-primary) !important;
+}
+
+/* Dropdown menu */
+.ant-dropdown-menu {
+  background: var(--color-bg-elevated) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  padding: var(--space-xs) !important;
+}
+
+.ant-dropdown-menu-item {
+  color: var(--color-text-primary) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.ant-dropdown-menu-item:hover {
+  background: var(--color-bg-tertiary) !important;
+}
+
+.ant-dropdown-menu-item-danger {
+  color: #ef4444 !important;
+}
+
+/* Spin */
+.ant-spin-dot-item {
+  background: var(--aurora-purple) !important;
+}
+
+/* Typography */
+.ant-typography {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-typography.ant-typography-secondary {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Form labels */
+.ant-form-item-label > label {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Bubble styles for @ant-design/x */
+.ant-bubble {
+  max-width: 85% !important;
+}
+
+@media (max-width: 768px) {
+  .ant-bubble {
+    max-width: 95% !important;
+  }
+}
+
+/* Sender component */
+.ant-sender {
+  background: var(--color-bg-tertiary) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-lg) !important;
+}
+
+.ant-sender:focus-within {
+  border-color: var(--aurora-purple) !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-sender-content {
+  background: transparent !important;
+}
+
+.ant-sender textarea {
+  color: var(--color-text-primary) !important;
+}
+
+.ant-sender textarea::placeholder {
+  color: var(--color-text-muted) !important;
+}
+
+/* Welcome component */
+.ant-welcome {
+  text-align: center;
+}
+
+.ant-welcome-title {
+  font-family: var(--font-display) !important;
+  font-size: 2rem !important;
+  font-weight: 600 !important;
+  background: var(--gradient-aurora) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+}
+
+.ant-welcome-description {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Prompts component */
+.ant-prompts-item {
+  background: var(--color-bg-tertiary) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  transition: all var(--transition-base) !important;
+}
+
+.ant-prompts-item:hover {
+  border-color: var(--aurora-purple) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.2) !important;
+}
+
+.ant-prompts-item-label {
+  color: var(--color-text-primary) !important;
+  font-weight: 500 !important;
+}
+
+.ant-prompts-item-description {
+  color: var(--color-text-secondary) !important;
 }

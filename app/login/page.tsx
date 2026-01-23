@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, Form, Input, Button, Tabs, message, Space } from 'antd';
-import { UserOutlined, LockOutlined, MailOutlined, RobotOutlined } from '@ant-design/icons';
+import { Form, Input, Button, Tabs, message } from 'antd';
+import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useAuth } from '@/app/contexts/AuthContext';
 
 export default function LoginPage() {
@@ -11,6 +11,11 @@ export default function LoginPage() {
   const { login, register } = useAuth();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const onLoginFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
@@ -42,174 +47,230 @@ export default function LoginPage() {
 
   return (
     <div
+      className="animated-bg"
       style={{
         minHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        padding: '20px',
+        background: 'var(--color-bg-primary)',
       }}
     >
-      <Card
+      {/* Aurora background effects */}
+      <div
         style={{
-          width: 450,
-          boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: `
+            radial-gradient(ellipse at 20% 20%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+            radial-gradient(ellipse at 50% 50%, rgba(236, 72, 153, 0.08) 0%, transparent 60%)
+          `,
+          zIndex: 0,
+          animation: 'aurora-shift 20s ease-in-out infinite',
+        }}
+      />
+
+      {/* Login card */}
+      <div
+        className="glass-card"
+        style={{
+          width: '100%',
+          maxWidth: 420,
+          padding: window.innerWidth <= 768 ? '32px 24px' : '40px 32px',
+          position: 'relative',
+          zIndex: 1,
+          opacity: mounted ? 1 : 0,
+          transform: mounted ? 'translateY(0)' : 'translateY(20px)',
+          transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-          <div style={{ textAlign: 'center' }}>
-            <RobotOutlined style={{ fontSize: 48, color: '#667eea' }} />
-            <h1 style={{ marginTop: 16, fontSize: 28, fontWeight: 'bold' }}>
-              AI 聊天助手
-            </h1>
-            <p style={{ color: '#666' }}>请登录或注册以继续</p>
+        {/* Logo and title */}
+        <div style={{ textAlign: 'center', marginBottom: 40 }}>
+          <div
+            style={{
+              width: 80,
+              height: 80,
+              margin: '0 auto 24px',
+              borderRadius: '24px',
+              background: 'var(--gradient-aurora)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 40,
+              boxShadow: '0 8px 32px rgba(139, 92, 246, 0.3)',
+              animation: 'float 6s ease-in-out infinite',
+            }}
+          >
+            ✨
           </div>
+          <h1
+            className="gradient-text"
+            style={{
+              fontSize: 32,
+              fontWeight: 700,
+              fontFamily: 'var(--font-display)',
+              marginBottom: 8,
+            }}
+          >
+            AI 聊天助手
+          </h1>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>
+            探索智能对话的无限可能
+          </p>
+        </div>
 
-          <Tabs
-            activeKey={activeTab}
-            onChange={setActiveTab}
-            centered
-            items={[
-              {
-                key: 'login',
-                label: '登录',
-                children: (
-                  <Form
-                    name="login"
-                    onFinish={onLoginFinish}
-                    autoComplete="off"
-                    size="large"
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          centered
+          items={[
+            {
+              key: 'login',
+              label: '登录',
+              children: (
+                <Form
+                  name="login"
+                  onFinish={onLoginFinish}
+                  autoComplete="off"
+                  size="large"
+                  style={{ marginTop: 24 }}
+                >
+                  <Form.Item
+                    name="email"
+                    rules={[
+                      { required: true, message: '请输入邮箱' },
+                      { type: 'email', message: '请输入有效的邮箱地址' },
+                    ]}
                   >
-                    <Form.Item
-                      name="email"
-                      rules={[
-                        { required: true, message: '请输入邮箱' },
-                        { type: 'email', message: '请输入有效的邮箱地址' },
-                      ]}
-                    >
-                      <Input
-                        prefix={<MailOutlined />}
-                        placeholder="邮箱"
-                      />
-                    </Form.Item>
+                    <Input
+                      prefix={<MailOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="邮箱地址"
+                    />
+                  </Form.Item>
 
-                    <Form.Item
-                      name="password"
-                      rules={[
-                        { required: true, message: '请输入密码' },
-                        { min: 6, message: '密码至少6个字符' },
-                      ]}
-                    >
-                      <Input.Password
-                        prefix={<LockOutlined />}
-                        placeholder="密码"
-                      />
-                    </Form.Item>
-
-                    <Form.Item>
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={loading}
-                        block
-                        style={{
-                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                          border: 'none',
-                          height: 42,
-                        }}
-                      >
-                        登录
-                      </Button>
-                    </Form.Item>
-                  </Form>
-                ),
-              },
-              {
-                key: 'register',
-                label: '注册',
-                children: (
-                  <Form
-                    name="register"
-                    onFinish={onRegisterFinish}
-                    autoComplete="off"
-                    size="large"
+                  <Form.Item
+                    name="password"
+                    rules={[
+                      { required: true, message: '请输入密码' },
+                      { min: 6, message: '密码至少6个字符' },
+                    ]}
                   >
-                    <Form.Item
-                      name="email"
-                      rules={[
-                        { required: true, message: '请输入邮箱' },
-                        { type: 'email', message: '请输入有效的邮箱地址' },
-                      ]}
+                    <Input.Password
+                      prefix={<LockOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="密码"
+                    />
+                  </Form.Item>
+
+                  <Form.Item style={{ marginBottom: 0, marginTop: 32 }}>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      loading={loading}
+                      block
+                      style={{
+                        height: 48,
+                        fontSize: 16,
+                        fontWeight: 600,
+                      }}
                     >
-                      <Input
-                        prefix={<MailOutlined />}
-                        placeholder="邮箱"
-                      />
-                    </Form.Item>
+                      登录
+                    </Button>
+                  </Form.Item>
+                </Form>
+              ),
+            },
+            {
+              key: 'register',
+              label: '注册',
+              children: (
+                <Form
+                  name="register"
+                  onFinish={onRegisterFinish}
+                  autoComplete="off"
+                  size="large"
+                  style={{ marginTop: 24 }}
+                >
+                  <Form.Item
+                    name="email"
+                    rules={[
+                      { required: true, message: '请输入邮箱' },
+                      { type: 'email', message: '请输入有效的邮箱地址' },
+                    ]}
+                  >
+                    <Input
+                      prefix={<MailOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="邮箱地址"
+                    />
+                  </Form.Item>
 
-                    <Form.Item name="name">
-                      <Input
-                        prefix={<UserOutlined />}
-                        placeholder="昵称(可选)"
-                      />
-                    </Form.Item>
+                  <Form.Item name="name">
+                    <Input
+                      prefix={<UserOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="昵称 (可选)"
+                    />
+                  </Form.Item>
 
-                    <Form.Item
-                      name="password"
-                      rules={[
-                        { required: true, message: '请输入密码' },
-                        { min: 6, message: '密码至少6个字符' },
-                      ]}
+                  <Form.Item
+                    name="password"
+                    rules={[
+                      { required: true, message: '请输入密码' },
+                      { min: 6, message: '密码至少6个字符' },
+                    ]}
+                  >
+                    <Input.Password
+                      prefix={<LockOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="密码"
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="confirmPassword"
+                    dependencies={['password']}
+                    rules={[
+                      { required: true, message: '请确认密码' },
+                      ({ getFieldValue }) => ({
+                        validator(_, value) {
+                          if (!value || getFieldValue('password') === value) {
+                            return Promise.resolve();
+                          }
+                          return Promise.reject(new Error('两次输入的密码不一致'));
+                        },
+                      }),
+                    ]}
+                  >
+                    <Input.Password
+                      prefix={<LockOutlined style={{ color: 'var(--color-text-muted)' }} />}
+                      placeholder="确认密码"
+                    />
+                  </Form.Item>
+
+                  <Form.Item style={{ marginBottom: 0, marginTop: 32 }}>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      loading={loading}
+                      block
+                      style={{
+                        height: 48,
+                        fontSize: 16,
+                        fontWeight: 600,
+                      }}
                     >
-                      <Input.Password
-                        prefix={<LockOutlined />}
-                        placeholder="密码"
-                      />
-                    </Form.Item>
-
-                    <Form.Item
-                      name="confirmPassword"
-                      dependencies={['password']}
-                      rules={[
-                        { required: true, message: '请确认密码' },
-                        ({ getFieldValue }) => ({
-                          validator(_, value) {
-                            if (!value || getFieldValue('password') === value) {
-                              return Promise.resolve();
-                            }
-                            return Promise.reject(new Error('两次输入的密码不一致'));
-                          },
-                        }),
-                      ]}
-                    >
-                      <Input.Password
-                        prefix={<LockOutlined />}
-                        placeholder="确认密码"
-                      />
-                    </Form.Item>
-
-                    <Form.Item>
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={loading}
-                        block
-                        style={{
-                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                          border: 'none',
-                          height: 42,
-                        }}
-                      >
-                        注册
-                      </Button>
-                    </Form.Item>
-                  </Form>
-                ),
-              },
-            ]}
-          />
-        </Space>
-      </Card>
+                      注册
+                    </Button>
+                  </Form.Item>
+                </Form>
+              ),
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 }
